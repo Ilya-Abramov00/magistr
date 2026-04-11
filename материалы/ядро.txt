@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Ядро
+    participant Имитатор
+    participant Клиент
+ 
+    Note over Имитатор: Инициализация: загрузка конфигурационного файла приёмника (ri, Gпр(f), F, TA, Fs,max)
+ 
+    Ядро->>Имитатор: connect(PostId, координаты)
+    Ядро->>Имитатор: Обновление радиообстановки (SourceId, TypeId, координаты, fm, Δfm, Pизл(m), временные параметры)
+    Ядро->>Имитатор: disconnect(PostId)
+ 
+    Клиент->>Имитатор: Запрос (PostId, {fc,j}, {Bj})
+    Имитатор-->>Клиент: N-канальные IQ-отсчёты
+
+https://free-mermaid.vercel.app/
