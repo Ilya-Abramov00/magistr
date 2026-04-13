@@ -1,0 +1,211 @@
+%% Частотная декомпозиция с overlap‑add и сглаженными границами подканалов
+clear; close all; clc;
+
+% =========================================================================
+% Параметры сигнала
+% =========================================================================
+Fs = 3e6;               % частота дискретизации, Гц
+T = 3e-3;               % длительность, с
+N_total = round(T * Fs);
+t = (0:N_total-1)/Fs;
+
+% ----- ЛЧМ-сигнал (правый подканал: 0.6–1.4 МГц) -----
+f0 = 0.6e6;
+f1 = 1.4e6;
+delta_phi0 = f0 / Fs;
+delta_delta = (f1 - f0) / (N_total * Fs);
+n = (0:N_total-1).';
+phi = n * delta_phi0 + (n .* (n-1) / 2) * delta_delta;
+s_lfm = exp(1j * 2 * pi * phi).';
+
+% ----- sinc-импульс (центральный подканал: несущая 0 Гц) -----
+B_sinc = 0.5e6;
+t_sinc = t - T/2;
+s_sinc = sinc(B_sinc * t_sinc);
+
+% ----- Гармоника (левый подканал: -1.0 МГц) -----
+f_exp = -1.0e6;
+s_exp = exp(1j*2*pi*f_exp*t);
+
+% Суммарный сигнал
+x_clean = 1.0*s_lfm + 2.0*s_sinc + 0.8*s_exp;
+
+% Добавление шума
+SNR_dB = 25;
+signal_power = mean(abs(x_clean).^2);
+noise_power = signal_power / (10^(SNR_dB/10));
+noise = sqrt(noise_power/2) * (randn(size(x_clean)) + 1j*randn(size(x_clean)));
+x = x_clean + noise;
+x = reshape(x, 1, []);
+
+% =========================================================================
+% Параметры сегментирования (overlap‑add)
+% =========================================================================
+L = 1024;               % длина сегмента (степень двойки)
+overlap = 0.5;
+hop = round(L * (1 - overlap));
+win = hamming(L, 'periodic');
+
+% =========================================================================
+% Разбиение на подканалы
+% =========================================================================
+N_sub = 3;
+f_edges = linspace(-Fs/2, Fs/2, N_sub+1);   % [-1.5, -0.5, 0.5, 1.5] МГц
+sub_bands = [f_edges(1:end-1)' f_edges(2:end)'];
+Fs_sub = Fs / N_sub;    % 1 МГц
+M = N_sub;              % коэффициент децимации
+
+% =========================================================================
+% Полная обработка сигнала методом overlap‑add со сглаженными границами
+% =========================================================================
+x_padded = [zeros(1, L-hop, 'like', x), x, zeros(1, L-hop, 'like', x)];
+segments = buffer(x_padded, L, L-hop, 'nodelay');
+[L_seg, num_segments] = size(segments);
+
+N_total_dec = ceil(N_total / M);
+sub_signals = zeros(N_sub, N_total_dec);
+norm_buffer = zeros(1, N_total_dec);
+
+% Создаём частотное окно для сглаживания границ подканалов
+freq_axis = (-L/2 : L/2-1) * Fs / L;
+freq_window = ones(size(freq_axis));
+transition_width = 0.05e6;  % ширина перехода 50 кГц
+for k = 1:N_sub
+    band = sub_bands(k, :);
+    % Левая граница
+    idx_left = find(freq_axis >= band(1)-transition_width & freq_axis <= band(1)+transition_width);
+    if ~isempty(idx_left)
+        w = hanning(length(idx_left));
+        freq_window(idx_left) = w(:);
+    end
+    % Правая граница
+    idx_right = find(freq_axis >= band(2)-transition_width & freq_axis <= band(2)+transition_width);
+    if ~isempty(idx_right)
+        w = hanning(length(idx_right));
+        freq_window(idx_right) = 1 - w(:);   % спад от 1 до 0
+    end
+    % Обнуляем вне полосы
+    out_of_band = (freq_axis < band(1)-transition_width) | (freq_axis > band(2)+transition_width);
+    freq_window(out_of_band) = 0;
+    freq_windows{k} = freq_window;
+    freq_window = ones(size(freq_axis)); % сброс
+end
+
+for seg = 1:num_segments
+    x_seg = segments(:, seg);
+    x_seg_win = x_seg .* win;
+
+    X = fft(x_seg_win);
+    X_shift = fftshift(X);
+
+    for k = 1:N_sub
+        % Применяем частотное окно
+        X_sub = X_shift .* freq_windows{k};
+        x_sub_seg = ifft(ifftshift(X_sub));
+        x_sub_seg_dec = x_sub_seg(1:M:end);
+        len_dec = length(x_sub_seg_dec);
+
+        start_sample = (seg-1)*hop + 1 - (L-hop);
+        start_dec = floor(start_sample / M) + 1;
+        if start_dec < 1
+            cut = 1 - start_dec;
+            x_sub_seg_dec = x_sub_seg_dec(cut+1:end);
+            start_dec = 1;
+            len_dec = length(x_sub_seg_dec);
+        end
+        end_dec = start_dec + len_dec - 1;
+        if end_dec > N_total_dec
+            len_dec = N_total_dec - start_dec + 1;
+            x_sub_seg_dec = x_sub_seg_dec(1:len_dec);
+            end_dec = N_total_dec;
+        end
+
+        sub_signals(k, start_dec:end_dec) = sub_signals(k, start_dec:end_dec) + x_sub_seg_dec.';
+    end
+
+    syn_win_dec = win(1:M:end);
+    len_win_dec = length(syn_win_dec);
+    start_dec_norm = floor(((seg-1)*hop + 1 - (L-hop)) / M) + 1;
+    if start_dec_norm < 1
+        cut = 1 - start_dec_norm;
+        syn_win_dec = syn_win_dec(cut+1:end);
+        start_dec_norm = 1;
+        len_win_dec = length(syn_win_dec);
+    end
+    end_dec_norm = start_dec_norm + len_win_dec - 1;
+    if end_dec_norm > N_total_dec
+        len_win_dec = N_total_dec - start_dec_norm + 1;
+        syn_win_dec = syn_win_dec(1:len_win_dec);
+        end_dec_norm = N_total_dec;
+    end
+    norm_buffer(start_dec_norm:end_dec_norm) = norm_buffer(start_dec_norm:end_dec_norm) + syn_win_dec.';
+end
+
+% Нормировка
+for k = 1:N_sub
+    sub_signals(k, :) = sub_signals(k, :) ./ max(norm_buffer, eps);
+end
+
+% Временные оси
+t_full = (0:N_total-1)/Fs;
+t_sub_full = (0:N_total_dec-1)/Fs_sub;
+
+% =========================================================================
+% Построение графиков
+% =========================================================================
+figure('Position', [100 100 1400 900]);
+tiledlayout(3, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+% --- Исходный сигнал ---
+nexttile([1, 1]);
+plot(t_full*1e3, real(x), 'b', t_full*1e3, imag(x), 'r--');
+xlabel('Время, мс'); ylabel('Амплитуда');
+title('Исходный сигнал + шум (Re, Im)');
+legend('Re', 'Im'); grid on;
+xlim([0 T*1e3]);
+
+% --- Спектр исходного сигнала (pwelch) с границами подканалов ---
+nexttile([1, 2]);
+[Pxx, f_pwelch] = pwelch(x, hamming(1024), 512, 1024, Fs, 'centered');
+plot(f_pwelch/1e6, 10*log10(abs(Pxx)), 'b', 'LineWidth', 1.2);
+hold on;
+for edge = f_edges
+    xline(edge/1e6, '--k', 'LineWidth', 1.2);
+end
+yl = ylim;
+for k = 1:N_sub
+    band = sub_bands(k, :);
+    text(mean(band)/1e6, yl(2)-5, sprintf('ПК%d', k), ...
+        'HorizontalAlignment','center', 'Color','r', 'FontSize', 9);
+end
+xlabel('Частота, МГц'); ylabel('Мощность, дБ');
+title('Спектр исходного сигнала (pwelch) с границами подканалов');
+xlim([-Fs/2, Fs/2]/1e6); grid on; hold off;
+
+% --- Временные реализации подканалов ---
+for k = 1:N_sub
+    nexttile;
+    plot(t_sub_full*1e3, real(sub_signals(k,:)), 'b', ...
+         t_sub_full*1e3, imag(sub_signals(k,:)), 'r--');
+    xlabel('Время, мс'); ylabel('Амплитуда');
+    band = sub_bands(k, :);
+    title(sprintf('ПК%d: [%.2f, %.2f] МГц', k, band(1)/1e6, band(2)/1e6));
+    legend('Re', 'Im'); grid on;
+    xlim([0 T*1e3]);
+end
+
+% --- Спектры подканалов ---
+for k = 1:N_sub
+    nexttile;
+    y = sub_signals(k, :);
+    if any(isnan(y) | isinf(y))
+        y(isnan(y) | isinf(y)) = 0;
+    end
+    [Pyy, f_sub] = pwelch(y, hamming(256), 128, 256, Fs_sub, 'centered');
+    plot(f_sub/1e6, 10*log10(abs(Pyy)), 'LineWidth', 1.2);
+    xlabel('Частота, МГц'); ylabel('Мощность, дБ');
+    title(sprintf('Спектр ПК%d', k));
+    xlim([-Fs_sub/2, Fs_sub/2]/1e6); grid on;
+end
+
+sgtitle('Частотная декомпозиция со сглаженными границами подканалов');
