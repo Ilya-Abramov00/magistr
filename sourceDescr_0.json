@@ -1,0 +1,157 @@
+{
+  "Posts": [
+    {
+      "PostId": 51433,
+      "RadioSources": [
+        {
+          "SourceId": 1,
+          "SourceType": "fhss",
+          "CentralFreqHz": 2325000000,
+          "BandHz": 40000000,
+          "Powerdbm": -40,
+          "Az": 32,
+          "Ang": 0,
+          "IsRepeat": 1,
+          "Enable": 1,
+          "InfSignalType": "rfi",
+          "InfSignalBandHz": 4000000,
+          "FhssTimeStepMs": 250,
+          "FhssFreqStepHz": 2000000
+        },
+        {
+          "SourceId": 2,
+          "SourceType": "ofdm",
+          "CentralFreqHz": 2360000000,
+          "BandHz": 10000000,
+          "Powerdbm": -50,
+          "Az": 72,
+          "Ang": 0,
+          "IsRepeat": 1,
+          "Enable": 1
+        },
+        {
+          "SourceId": 3,
+          "SourceType": "Chirp",
+          "CentralFreqHz": 2370000000,
+          "BandHz": 3000000,
+          "Powerdbm": -40,
+          "Az": 21,
+          "Ang": 0,
+          "IsRepeat": 1,
+          "Enable": 1
+        },
+        {
+          "SourceId": 4,
+          "SourceType": "expPulse",
+          "CentralFreqHz": 2380000000,
+          "BandHz": 7000000,
+          "Powerdbm": -60,
+          "Az": 122,
+          "Ang": 0,
+          "IsRepeat": 1,
+          "Enable": 1
+        },
+        {
+          "SourceId": 5,
+          "SourceType": "TrianglePulse",
+          "CentralFreqHz": 2385000000,
+          "BandHz": 1000000,
+          "Powerdbm": -35,
+          "Az": 114,
+          "Ang": 0,
+          "IsRepeat": 0,
+          "Enable": 1,
+          "RepeatPeriodMs": 1000,
+          "DurationMs": 250
+        },
+        {
+          "SourceId": 6,
+          "SourceType": "file",
+          "CentralFreqHz": 2415000000,
+          "BandHz": 46400000,
+          "Powerdbm": -30,
+          "Az": 333,
+          "FilesDirectory": "/home/gts/signal/Xrock",
+          "Ang": 0,
+          "IsRepeat": 1,
+          "Enable": 1
+        }
+      ]
+    },
+    {
+      "PostId": 51434,
+      "RadioSources": [
+        {
+          "SourceId": 2,
+          "SourceType": "ofdm",
+          "CentralFreqHz": 2360000000,
+          "BandHz": 10000000,
+          "Powerdbm": -53,
+          "Az": 297,
+          "Ang": 0,
+          "IsRepeat": 1,
+          "Enable": 1
+        },
+        {
+          "SourceId": 3,
+          "SourceType": "Chirp",
+          "CentralFreqHz": 2370000000,
+          "BandHz": 3000000,
+          "Powerdbm": -46.8,
+          "Az": 295,
+          "Ang": 0,
+          "IsRepeat": 1,
+          "Enable": 1
+        },
+        {
+          "SourceId": 4,
+          "SourceType": "expPulse",
+          "CentralFreqHz": 2380000000,
+          "BandHz": 7000000,
+          "Powerdbm": -64.9,
+          "Az": 202,
+          "Ang": 0,
+          "IsRepeat": 1,
+          "Enable": 1
+        },
+        {
+          "SourceId": 5,
+          "SourceType": "TrianglePulse",
+          "CentralFreqHz": 2385000000,
+          "BandHz": 1000000,
+          "Powerdbm": -35,
+          "Az": 250,
+          "Ang": 0,
+          "IsRepeat": 0,
+          "Enable": 1,
+          "RepeatPeriodMs": 1000,
+          "DurationMs": 250
+        },
+        {
+          "SourceId": 6,
+          "SourceType": "file",
+          "CentralFreqHz": 2415000000,
+          "BandHz": 46400000,
+          "Powerdbm": -41,
+          "Az": 285,
+          "FilesDirectory": "/home/gts/signal/Xrock",
+          "Ang": 0,
+          "IsRepeat": 1,
+          "Enable": 1
+        },
+        {
+          "SourceId": 7,
+          "SourceType": "file",
+          "CentralFreqHz": 2460000000,
+          "BandHz": 9100000,
+          "Powerdbm": -30,
+          "Az": 157,
+          "FilesDirectory": "/home/gts/signal/AnalTv",
+          "Ang": 0,
+          "IsRepeat": 1,
+          "Enable": 1
+        }
+      ]
+    }
+  ]
+}

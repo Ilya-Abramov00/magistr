@@ -1,0 +1,94 @@
+{
+  "Posts": [
+    {
+      "PostId": 51433,
+      "RadioSources": [
+        {
+          "SourceId": 3,
+          "Ranges": [
+            {
+              "type": "CentralFreqHz",
+              "begin": -2000000,
+              "end": 2000000,
+              "step": 750000
+            },
+            {
+              "type": "Powerdbm",
+              "begin": -10,
+              "end": 10,
+              "step": 1
+            }
+          ]
+        },
+        {
+          "SourceId": 5,
+          "Ranges": [
+            {
+              "type": "Az",
+              "begin": -21,
+              "end": 21,
+              "step": 3
+            },
+            {
+             "type": "Powerdbm",
+              "begin": -1.5,
+              "end": 1.5,
+              "step": 0.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "PostId": 51434,
+      "RadioSources": [
+        {
+          "SourceId": 1,
+          "Ranges": [
+            {
+              "type": "Az",
+              "begin": -10,
+              "end": 10,
+              "step": 4
+            }
+          ]
+        },
+        {
+          "SourceId": 3,
+          "Ranges": [
+            {
+              "type": "CentralFreqHz",
+              "begin": -2000000,
+              "end": 2000000,
+              "step": 750000
+            },
+            {
+              "type": "Powerdbm",
+              "begin": -10,
+              "end": 10,
+              "step": 1
+            }
+          ]
+        },
+        {
+          "SourceId": 5,
+          "Ranges": [
+            {
+              "type": "Az",
+              "begin": -18,
+              "end": 18,
+              "step": 3
+            },
+            {
+              "type": "Powerdbm",
+              "begin": -1.5,
+              "end": 1.5,
+              "step": 0.2
+            }
+
+          ]
+        }
+      ]
+    }
+  ]
+}
