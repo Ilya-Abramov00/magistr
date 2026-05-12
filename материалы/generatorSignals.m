@@ -79,12 +79,11 @@ title('Спектр Sinc^2-импульса (треугольный)');
 xlim([-fs/2 fs/2]/1e6);
 grid on;
 
-%% 4. Экспоненциальный импульс (лоренцев)
-sigma = 1.22 / B;
-p = pi * sigma^2;
-q = pi / fs^2;
-n_shift = n;
-s_exp = A *p ./ (p + q * n_shift.^2);
+%% 4. Экспоненциальный импульс 
+tau = 1 / B;                    % постоянная времени спада, с
+alpha = 1 / (tau * fs);         % нормированный коэффициент спада
+n_shift = n;                    % центрированные отсчёты
+s_exp = A * exp(-alpha * abs(n_shift));   % экспоненциальная огибающая
 
 figure('Name','Экспоненциальный импульс');
 subplot(2,1,1);
@@ -125,29 +124,80 @@ title('Спектр гауссовского импульса');
 xlim([-fs/2 fs/2]/1e6);
 grid on;
 
-%% 6. OFDM-сигнал с FM4
-M = 2^nextpow2(N);
-beta = B/fs;
-Nnull = round((1 - beta) * M / 2) * 2;
-active_start = Nnull/2;
-active_end = M - Nnull/2 - 1;
 
-freq_vec = zeros(M,1);
-for k = active_start:active_end
-    I = 2*randi([0,1])-1;
-    Q = 2*randi([0,1])-1;
-    freq_vec(k+1) = I + 1j*Q;
+%% 6. OFDM-сигнал (с циклическим префиксом, пилотами)
+% Параметры OFDM (все вынесены в начало блока)
+M = 2048;               % размер БПФ
+relativeBand = B/fs;     % относительная полоса β = B/Fs
+cpRatio = 0.25;         % длина циклического префикса (относительно M)
+pilotSpacing = 8;       % шаг пилот-тонов (каждый 8-й активный поднесущий)
+pilotBoost = 2;         % усиление пилотов относительно данных
+numCachedSymbols = 8;   % количество кешируемых символов (для имитации real-time)
+
+% Производные параметры
+cpSamples = round(M * cpRatio);           % длина CP в отсчётах
+symLength = M + cpSamples;                % длина одного OFDM-символа с CP
+activeSubcarriers = round(relativeBand * M);
+if mod(activeSubcarriers, 2) ~= 0
+    activeSubcarriers = activeSubcarriers - 1;  % делаем чётным
 end
 
-s_ofdm = ifft(ifftshift(freq_vec)) * sqrt(M);
-s_ofdm = s_ofdm(1:N);
+% Индексы активных поднесущих (симметрично относительно нуля)
+zeroStart = (M - activeSubcarriers) / 2;
+zeroEnd = zeroStart + activeSubcarriers - 1;
 
-figure('Name','OFDM');
+% Генерация нескольких OFDM-символов (кеширование)
+cache = zeros(symLength, numCachedSymbols);
+qpskAmp = 1/sqrt(2);    % амплитуда QPSK-символа (мощность 1)
+
+for symIdx = 1:numCachedSymbols
+    % Частотный вектор
+    freqData = zeros(M, 1);
+    
+    for k = zeroStart:zeroEnd
+        % Пилот-тоны (каждый pilotSpacing-й)
+        if mod(k - zeroStart, pilotSpacing) == 0
+            freqData(k+1) = pilotBoost;      % пилот (действительный)
+        else
+            % Случайный QPSK (4 позиции)
+            re = 2*randi([0,1]) - 1;         % +1 или -1
+            im = 2*randi([0,1]) - 1;         % +1 или -1
+            freqData(k+1) = (re + 1j*im) * qpskAmp;
+        end
+    end
+    
+    % Обратное БПФ и добавление CP
+    timeData = ifft(ifftshift(freqData)) * sqrt(M);
+    symWithCp = [timeData(end-cpSamples+1:end); timeData];
+    cache(:, symIdx) = symWithCp;
+end
+
+% Формирование выходного сигнала нужной длины (N отсчётов)
+N = 2000;   % требуемое количество отсчётов (можно менять)
+s_ofdm = zeros(N, 1);
+currentSymbolIdx = 1;
+currentOffset = 1;
+
+for n = 1:N
+    if currentOffset > symLength
+        % Переход к следующему символу (случайный выбор из кеша)
+        currentSymbolIdx = randi(numCachedSymbols);
+        currentOffset = 1;
+    end
+    s_ofdm(n) = cache(currentOffset, currentSymbolIdx);
+    currentOffset = currentOffset + 1;
+end
+
+% Масштабирование амплитуды (опционально)
+s_ofdm = s_ofdm / max(abs(s_ofdm));
+
+% Визуализация
+figure('Name', 'OFDM');
 subplot(2,1,1);
 plot(t(1:N_plot)*1e6, real(s_ofdm(1:N_plot)), 'b');
 xlabel('Время, мкс');
 ylabel('Re(s)');
-title('OFDM-сигнал');
+title('OFDM-сигнал (с CP и пилотами)');
 grid on;
 
 S_ofdm = fftshift(fft(s_ofdm));

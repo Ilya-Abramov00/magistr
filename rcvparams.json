@@ -1,0 +1,39 @@
+{
+  "Posts": [
+    {
+      "PostId": 51433,
+      "NoiseFactor": 100,
+      "TemperatureKelvin": 290
+    },
+    {
+      "PostId": 5804,
+      "NoiseFactor": 100,
+      "TemperatureKelvin": 290
+    },
+    {
+      "PostId": 5802,
+      "NoiseFactor": 100,
+      "TemperatureKelvin": 290
+    },
+    {
+      "PostId": 5803,
+      "NoiseFactor": 100,
+      "TemperatureKelvin": 290
+    },
+    {
+      "PostId": 5805,
+      "NoiseFactor": 100,
+      "TemperatureKelvin": 290
+    },
+    {
+      "PostId": 5806,
+      "NoiseFactor": 100,
+      "TemperatureKelvin": 290
+    },
+    {
+      "PostId": 51434,
+      "NoiseFactor": 100,
+      "TemperatureKelvin": 290
+    }
+  ]
+}
